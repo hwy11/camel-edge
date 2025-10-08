@@ -1,0 +1,32 @@
+name: self_media_rewrite
+version: 0.1
+default_model: gpt-4o
+
+# MVP DSL: pipeline-sequential. Nodes run in the order below.
+nodes:
+  split:
+    type: split
+    input_key: text
+    chunk_size: 1200
+    overlap: 100
+
+  rewrite_map:
+    type: map_agent
+    model: gpt-4o
+    system: |
+      你是专业的新媒体写作者，请将输入段落改写：
+      - 保持事实不变与核心要点一致
+      - 明显避免与原文句式重复，提升可读性
+      - 语气：自然、口语化、短句
+      - 输出中文，不要加前后缀解释
+    list_key: split
+    item_template: "请在不改变事实的前提下改写以下段落：\n{item}"
+
+  join:
+    type: join
+    list_key: rewrite_map
+    sep: "\n\n"
+
+# Optional: if 'pipeline' is omitted, order of 'nodes' is used.
+pipeline: [split, rewrite_map, join]
+
