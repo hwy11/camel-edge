@@ -1,0 +1,52 @@
+name: demo_workflow
+version: 0.1
+default_model: gpt-4o
+
+# 工作流描述：演示基础功能
+description: |
+  这是一个演示工作流，展示 Camel-Edge 的基础功能：
+  1. 文本分割
+  2. 批量处理
+  3. 结果拼接
+
+nodes:
+  # 步骤1：文本分割
+  split_text:
+    type: split
+    input_key: text
+    chunk_size: 500
+    overlap: 50
+
+  # 步骤2：批量摘要
+  summarize_chunks:
+    type: map_agent
+    system: |
+      你是专业的文本摘要助手。请为输入的文本生成简洁摘要：
+      - 限制在50字以内
+      - 保持核心信息
+      - 使用简洁的表达
+      - 只输出摘要内容
+    list_key: split_text
+    item_template: |
+      请为以下文本生成摘要：
+      {item}
+
+  # 步骤3：结果拼接
+  join_summaries:
+    type: join
+    list_key: summarize_chunks
+    sep: "\n\n"
+
+# 执行流水线
+pipeline: [split_text, summarize_chunks, join_summaries]
+
+# 期望的产物输出
+artifacts:
+  "summary.txt": "{result}"
+  "metadata.json": |
+    {
+      "workflow_name": "demo_workflow",
+      "run_id": "{run_id}",
+      "timestamp": "{run_id}",
+      "model": "{default_model}"
+    }

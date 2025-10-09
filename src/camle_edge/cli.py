@@ -12,6 +12,20 @@ from .backends.zhipu import ZhipuBackend
 from .backends.kimi import KimiBackend
 
 
+def create_backend(backend_name: str):
+    """创建后端实例"""
+    if backend_name == "openai":
+        return OpenAICompatBackend()
+    elif backend_name == "gemini":
+        return GeminiBackend()
+    elif backend_name == "zhipu":
+        return ZhipuBackend()
+    elif backend_name == "kimi":
+        return KimiBackend()
+    else:
+        return NullBackend()
+
+
 def parse_kv_params(kvs: list[str]) -> Dict[str, Any]:
     params: Dict[str, Any] = {}
     for kv in kvs:
@@ -21,22 +35,13 @@ def parse_kv_params(kvs: list[str]) -> Dict[str, Any]:
         # try to parse json values (numbers/arrays/objects)
         try:
             params[k] = json.loads(v)
-        except Exception:
+        except (json.JSONDecodeError, ValueError):
             params[k] = v
     return params
 
 
 def cmd_run(args: argparse.Namespace) -> int:
-    if args.backend == "openai":
-        backend = OpenAICompatBackend()
-    elif args.backend == "gemini":
-        backend = GeminiBackend()
-    elif args.backend == "zhipu":
-        backend = ZhipuBackend()
-    elif args.backend == "kimi":
-        backend = KimiBackend()
-    else:
-        backend = NullBackend()
+    backend = create_backend(args.backend)
     wf = Workflow.from_yaml(args.file, backend=backend)
     params = parse_kv_params(args.param or [])
     if args.input and os.path.exists(args.input):
@@ -48,16 +53,7 @@ def cmd_run(args: argparse.Namespace) -> int:
 
 
 def cmd_plan(args: argparse.Namespace) -> int:
-    if args.backend == "openai":
-        backend = OpenAICompatBackend()
-    elif args.backend == "gemini":
-        backend = GeminiBackend()
-    elif args.backend == "zhipu":
-        backend = ZhipuBackend()
-    elif args.backend == "kimi":
-        backend = KimiBackend()
-    else:
-        backend = NullBackend()
+    backend = create_backend(args.backend)
     wf = Workflow.from_yaml(args.file, backend=backend)
     steps = [n.name for n in wf.nodes]
     print(json.dumps({"workflow": wf.name, "steps": steps}, ensure_ascii=False, indent=2))

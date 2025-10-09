@@ -81,7 +81,7 @@ class GeminiBackend(LLMBackend):
         except error.HTTPError as e:  # pragma: no cover
             detail = e.read().decode("utf-8") if hasattr(e, "read") else str(e)
             raise RuntimeError(f"Gemini API error: {e.code} {detail}")
-        except Exception as e:  # pragma: no cover
+        except (TimeoutError, ConnectionError, OSError) as e:  # pragma: no cover
             raise RuntimeError(f"Gemini API request failed: {e}")
 
         text = ""
@@ -91,7 +91,7 @@ class GeminiBackend(LLMBackend):
                 parts = cands[0].get("content", {}).get("parts", [])
                 if parts:
                     text = parts[0].get("text", "")
-        except Exception:
+        except (KeyError, IndexError, TypeError):
             pass
         if not text:
             text = json.dumps(obj, ensure_ascii=False)

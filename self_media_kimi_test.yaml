@@ -1,0 +1,31 @@
+name: self_media_rewrite_kimi
+version: 0.1
+default_model: moonshot-v1-8k
+
+# 自媒体改写工作流 - Kimi版本
+nodes:
+  split:
+    type: split
+    input_key: text
+    chunk_size: 800
+    overlap: 50
+
+  rewrite_map:
+    type: map_agent
+    model: moonshot-v1-8k
+    system: |
+      你是专业的新媒体写作者，请将输入段落改写：
+      - 保持事实不变与核心要点一致
+      - 明确避免与原文句式重复，提升可读性
+      - 语气：自然、口语化、短句
+      - 输出中文，不要加前后缀解释
+      - 字数控制在200字以内
+    list_key: split
+    item_template: "请在不改变事实的前提下改写以下段落，使其更符合新媒体阅读习惯：\n\n{item}"
+
+  join:
+    type: join
+    list_key: rewrite_map
+    sep: "\n\n"
+
+pipeline: [split, rewrite_map, join]

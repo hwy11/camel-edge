@@ -55,13 +55,13 @@ class OpenAICompatBackend(LLMBackend):
         except error.HTTPError as e:  # pragma: no cover
             detail = e.read().decode("utf-8") if hasattr(e, "read") else str(e)
             raise RuntimeError(f"OpenAI API error: {e.code} {detail}")
-        except Exception as e:  # pragma: no cover
+        except (TimeoutError, ConnectionError, OSError) as e:  # pragma: no cover
             raise RuntimeError(f"OpenAI API request failed: {e}")
 
         try:
             choice = obj["choices"][0]
             text = choice["message"]["content"]
-        except Exception:
+        except (KeyError, IndexError, TypeError):
             text = json.dumps(obj, ensure_ascii=False)
         usage = obj.get("usage")
         return {"text": text, "usage": usage, "raw": obj}

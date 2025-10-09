@@ -4,7 +4,7 @@ from typing import Any, Dict, List, Optional
 
 try:
     import yaml  # type: ignore
-except Exception:  # pragma: no cover
+except ImportError:  # pragma: no cover
     yaml = None  # Sentinel; CLI will error with a helpful message if used.
 
 from .agents import Agent
@@ -52,7 +52,7 @@ class Workflow:
                 content = str(expr)
                 try:
                     content = expr.format_map({**outputs, **ctx})
-                except Exception:
+                except (KeyError, ValueError, TypeError):
                     pass
                 path = run_store.write_artifact(run, name, content)
                 art_paths[name] = path

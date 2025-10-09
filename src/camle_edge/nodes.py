@@ -5,22 +5,19 @@ from typing import Any, Dict, List, Optional
 from .agents import Agent
 
 
+@dataclass
 class Node:
     name: str
-
-    def __init__(self, name: str):
-        self.name = name
 
     def run(self, ctx: Dict[str, Any]) -> Dict[str, Any]:
         raise NotImplementedError
 
 
+@dataclass
 class SplitTextNode(Node):
-    def __init__(self, name: str, *, input_key: str = "text", chunk_size: int = 1200, overlap: int = 100):
-        super().__init__(name)
-        self.input_key = input_key
-        self.chunk_size = chunk_size
-        self.overlap = overlap
+    input_key: str = "text"
+    chunk_size: int = 1200
+    overlap: int = 100
 
     def run(self, ctx: Dict[str, Any]) -> Dict[str, Any]:
         text = ctx.get(self.input_key, "")
@@ -44,8 +41,8 @@ class SplitTextNode(Node):
 
 
 class AgentNode(Node):
-    def __init__(self, name: str, *, agent: Agent, input_key: str = "text", template: Optional[str] = None):
-        super().__init__(name)
+    def __init__(self, name: str, *, agent: Agent, input_key: str = "text", template: Optional[str] = None, **kwargs):
+        super().__init__(name, **kwargs)
         self.agent = agent
         self.input_key = input_key
         self.template = template
@@ -57,7 +54,7 @@ class AgentNode(Node):
             # Minimal templating using Python format-map
             try:
                 text = self.template.format_map({"input": value, **ctx})
-            except Exception:
+            except (KeyError, ValueError, TypeError):
                 text = self.template.replace("{input}", str(value))
         return text
 
@@ -70,8 +67,8 @@ class AgentNode(Node):
 
 
 class MapAgentNode(Node):
-    def __init__(self, name: str, *, agent: Agent, list_key: str = "chunks", item_template: Optional[str] = None):
-        super().__init__(name)
+    def __init__(self, name: str, *, agent: Agent, list_key: str = "chunks", item_template: Optional[str] = None, **kwargs):
+        super().__init__(name, **kwargs)
         self.agent = agent
         self.list_key = list_key
         self.item_template = item_template
@@ -90,7 +87,7 @@ class MapAgentNode(Node):
             if self.item_template:
                 try:
                     msg = self.item_template.format_map({"item": item, "index": idx, **ctx})
-                except Exception:
+                except (KeyError, ValueError, TypeError):
                     msg = self.item_template.replace("{item}", str(item))
             else:
                 msg = str(item)
@@ -101,11 +98,10 @@ class MapAgentNode(Node):
         return out
 
 
+@dataclass
 class JoinNode(Node):
-    def __init__(self, name: str, *, list_key: str = "items", sep: str = "\n\n"):
-        super().__init__(name)
-        self.list_key = list_key
-        self.sep = sep
+    list_key: str = "items"
+    sep: str = "\n\n"
 
     def run(self, ctx: Dict[str, Any]) -> Dict[str, Any]:
         items = ctx.get(self.list_key)
